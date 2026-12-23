@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same PR cancels the run still in progress; runs on main are never cancelled,
+# so every merged commit gets a status.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: toyshop
+          POSTGRES_PASSWORD: toyshop
+          POSTGRES_DB: toyshop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U toyshop -d toyshop"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Same values as .env.example. There is no .env in CI; turbo strict env mode passes
+    # these through only to the tasks that declare them in turbo.json.
+    env:
+      DATABASE_URL: postgres://toyshop:toyshop@localhost:5432/toyshop
+      REDIS_URL: redis://localhost:6379
+      API_PORT: '4000'
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+
+      # Third-party action: pinned to a commit SHA. Version comes from "packageManager" in package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        timeout-minutes: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        timeout-minutes: 3
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        timeout-minutes: 5
+
+      # No separate `pnpm build`: lint, typecheck and test depend on ^build in turbo.json,
+      # and db:migrate runs the TypeScript sources through tsx.
+      - name: Apply database migrations
+        run: pnpm --filter @toy-shop/db db:migrate
+        timeout-minutes: 2
+
+      - name: Lint
+        run: pnpm lint
+        timeout-minutes: 5
+
+      - name: Typecheck
+        run: pnpm typecheck
+        timeout-minutes: 5
+
+      - name: Test
+        run: pnpm test
+        timeout-minutes: 8
+
+      - name: Regenerate API client
+        run: pnpm api:generate
+        timeout-minutes: 5
+
+      - name: Check generated API client is up to date
+        timeout-minutes: 1
+        run: |
+          if ! git diff --exit-code; then
+            git status --porcelain
+            echo "::error::Tracked files changed after the CI steps. If they are in packages/api-client, run pnpm api:generate and commit"
+            exit 1
+          fi
+          dirty="$(git status --porcelain)"
+          if [ -n "$dirty" ]; then
+            echo "$dirty"
+            echo "::error::Untracked files appeared after the CI steps: commit them (pnpm api:generate) or add them to .gitignore"
+            exit 1
+          fi

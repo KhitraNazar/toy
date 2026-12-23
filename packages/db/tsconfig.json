@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": ["src", "scripts", "drizzle.config.ts", "vitest.config.ts", "vitest.global-setup.ts", "load-env.ts"]
+}
