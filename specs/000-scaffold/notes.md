@@ -278,3 +278,41 @@
     за його теку. Тест «rejects leaving the module to import its own repository» замінив «allows its own repository addressed through
     the module folder» (рішення координатора, фікстура та сама). Повідомлення правила: «Do not import another module's repository
     (ADR-0001); inside a module, import its files relatively without leaving the module folder.»
+
+## T12
+- **CI: `.github/workflows/ci.yml`.** Тригери `pull_request` і `push` у `main`, `concurrency` скасовує попередній запуск
+  того ж PR/гілки, `permissions: contents: read`, `persist-credentials: false` у checkout. Один job `check` (ubuntu-latest,
+  25 хв) з services `postgres:17` (user/пароль/БД `toyshop`, як у `docker-compose.yml`, healthcheck `pg_isready`) і
+  `redis:7` (healthcheck `redis-cli ping`). Env рівня job: `DATABASE_URL`, `REDIS_URL`, `API_PORT` як у `.env.example`,
+  плюс `NEXT_TELEMETRY_DISABLED`, `TURBO_TELEMETRY_DISABLED`, `DO_NOT_TRACK`. Кроки: install `--frozen-lockfile` →
+  `db:migrate` → `lint` → `typecheck` → `test` → `api:generate` → `git diff --exit-code` і порожній `git status --porcelain`
+  (помилка «run pnpm api:generate and commit»). Кожен крок має `timeout-minutes`.
+- **Окремого `pnpm build` немає:** `lint`/`typecheck`/`test` тягнуть `^build` через turbo, `db:migrate` запускає TS через tsx.
+- **Версії actions.** `actions/checkout@v7` і `actions/setup-node@v7` (першосторонні GitHub, мажорні теги, актуальні на 2026-12);
+  `pnpm/action-setup` (сторонній) зафіксовано на SHA `73e46992…` з коментарем `# v6.1.1`: стороннім actions мажорний тег
+  можна переписати, тому SHA (рекомендація GitHub security hardening). Версію pnpm action бере з `packageManager`.
+  Оновлювати вручну або через Dependabot (`package-ecosystem: github-actions`), якого поки немає.
+- **Виправлено: `lint` у storefront і admin тепер `next typegen && eslint`.** У чистому клоні немає `next-env.d.ts` і
+  `.next/types`, тож глобальні `PageProps`/`LayoutProps` ставали error-типом і `no-unsafe-assignment` падав на 4 місцях
+  у storefront (локально проходило лише тому, що `.next/types` уже згенеровано). Те саме, що зроблено для `typecheck` у T09.
+  Admin поки таких типів не використовує, змінено для однаковості. `next typegen` ідемпотентний, паралельний запуск
+  з `typecheck` безпечний.
+- **Перевірено імітацією на чистому клоні** (без `.env`, env як у workflow, Postgres/Redis з `docker compose`): усі кроки з кодом 0,
+  diff і status порожні. Перевірку диффу протестовано і на зміненому, і на новому невідстеженому файлі в `src/generated/` (exit 1).
+  `actionlint` (rhysd/actionlint, зі shellcheck): без зауважень.
+- **Пропозиції на потім:**
+  - **Окремий job e2e (Playwright)** для storefront і admin: `needs: check`, `pnpm exec playwright install --with-deps chromium`
+    з кешем `~/.cache/ms-playwright` за версією Playwright, `pnpm test:e2e` (turbo, `API_URL`), артефакт `playwright-report`
+    при падінні. Для storefront потрібен запущений api (або мок `API_URL`), тож job має підняти ті самі services.
+  - Кеш turbo між запусками (`actions/cache` для `.turbo/cache` або remote cache). Зараз кожен запуск збирає все з нуля (~40 с локально).
+  - `pnpm format:check` у CI, коли репо буде повністю відформатовано (див. T01).
+  - Dependabot для `github-actions`, щоб оновлювати SHA/теги.
+  - Тести api/db пишуть у ту саму БД `toyshop`, що мігрує CI; у CI вона одноразова, але локально лишається пункт про `toyshop_test` (T03).
+- **Після ревʼю T12:**
+  - `cancel-in-progress` лише для PR, тож запуски на `main` не скасовуються.
+  - Образи сервісів `postgres:17-alpine` і `redis:7-alpine`, як у `docker-compose.yml`.
+  - Повідомлення про брудне дерево загальніше (не лише `api:generate`).
+  - **AC9 не відмічено:** workflow перевірено actionlint і імітацією на чистому клоні, але на GitHub він ще не запускався
+    (немає remote). Відмітити після першого зеленого запуску на PR.
+- **Перевірка AC3–AC6 наживо (2026-12-23):** `pnpm dev` піднімає api :4000 (`/api/health` → 200 ok), storefront :3000
+  (`/` → 307 `/uk`, статус «API працює», `/en` — «Toy Shop») і admin :3001 («Toy Shop CMS»).

@@ -57,7 +57,7 @@
   - Кожен пакет має скрипти `lint`, `typecheck`, `test`.
   - Готово, коли: `pnpm lint && pnpm typecheck && pnpm test` зелені з кореня.
 
-- [ ] T12 [ci] GitHub Actions
+- [x] T12 [ci] GitHub Actions
   - `.github/workflows/ci.yml`: pnpm cache, services postgres:17 + redis:7, migrate, lint, typecheck, test,
     перевірка що `pnpm api:generate` не дає диффу.
   - Залежить від: T11
