@@ -15,7 +15,7 @@
 - [x] AC6: `http://localhost:3001` показує заглушку CMS.
 - [x] AC7: `pnpm lint`, `pnpm typecheck`, `pnpm test` зелені в усіх пакетах (у кожному є хоча б один реальний тест).
 - [x] AC8: `pnpm api:generate` генерує `packages/api-client` з OpenAPI API, і storefront викликає health через нього.
-- [ ] AC9: GitHub Actions на PR запускає lint, typecheck, test (з Postgres і Redis як services).
+- [x] AC9: GitHub Actions на PR запускає lint, typecheck, test (з Postgres і Redis як services).
 
 ## Поза межами
 Будь-яка бізнес-логіка, таблиці каталогу, автентифікація, дизайн.
