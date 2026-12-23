@@ -27,7 +27,7 @@
   - Тест (e2e): `GET /api/health` → 200 з `db: ok`, `redis: ok`; при недоступному Redis → 503.
   - Залежить від: T04
 
-- [ ] T06 [apps/api] OpenAPI
+- [x] T06 [apps/api] OpenAPI
   - Генерація OpenAPI з zod-схем, ендпоінт `/api/openapi.json`.
   - Тест: документ містить шлях `/api/health`.
   - Залежить від: T05

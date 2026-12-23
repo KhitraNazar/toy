@@ -1,6 +1,7 @@
 import { type INestApplication, Module, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { setupOpenApi } from './common/openapi/openapi.js';
 import { ConfigModule, type RawEnv } from './config/config.module.js';
 
 export interface CreateAppOptions {
@@ -28,6 +29,8 @@ export async function createApp(
   );
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new AllExceptionsFilter());
+  // After setGlobalPrefix: document paths and the document URL itself both use `/api`.
+  setupOpenApi(app);
   app.enableShutdownHooks();
   return app;
 }

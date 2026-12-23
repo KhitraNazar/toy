@@ -86,3 +86,27 @@
     `fileParallelism: false` для e2e або окремий Redis чи база для тестів.
   - Опції `createDb` (`connectTimeoutSeconds`, `closeTimeoutSeconds`) варто покрити інтеграційним тестом у `packages/db`.
   - Блок 404 у `health.e2e-spec.ts` дублює `error-format.e2e-spec.ts`, його можна перенести.
+
+## T06
+- **Бібліотека: `@nestjs/swagger` 12 + нативна підтримка Standard Schema у Nest 12, без `nestjs-zod`.** `nestjs-zod` 5.6.0
+  (остання) має peer `@nestjs/common ^10 || ^11` і `@nestjs/swagger` до `^11`, тобто Nest 12 не підтримує. Nest 12 має це з коробки:
+  zod 4 реалізує Standard (JSON) Schema, `@ApiResponse({ standardSchema })` конвертує схему через `~standard.jsonSchema`
+  з target `openapi-3.0` (там `enum`, а не `const`), а `@Body({ schema })`/`@Query({ schema })` разом зі `StandardSchemaValidationPipe`
+  з `@nestjs/common` валідують входи. Власний хелпер на `z.toJSONSchema` не знадобився.
+- **Для першої фічі з входами:** `StandardSchemaValidationPipe` за замовчуванням кидає `BadRequestException` зі списком рядків.
+  Наш фільтр перетворить це на `code: BAD_REQUEST`, `details: [рядки]`. Щоб отримати `VALIDATION_ERROR` зі структурованими `details`,
+  потрібні `exceptionFactory` у pipe і підтримка явного `code` у `AllExceptionsFilter` (зараз code береться лише зі статусу).
+  Pipe глобально ще не підключено.
+- **Схема health інлайниться** у 200 і 503 (у `components.schemas` порожньо). Щоб клієнт отримав іменований тип `HealthResponse`,
+  можна додати схемі `.meta({ id: 'HealthResponse' })` у `shared`. Перевірити, як конвертер Swagger обробляє `$defs`/id, і вирішити в T07.
+- **`openapi:export`** (`nest build && node dist/openapi-export.js`) створює застосунок тим самим `createApp`, робить `init` без `listen`,
+  пише `apps/api/openapi.json` і закриває застосунок. Потрібні змінні env (валідація `parseEnv`), але живі Postgres і Redis не потрібні:
+  postgres.js підключається ліниво, а ioredis лише попередить у лог. Файл поки в `.gitignore`. Комітити його чи ні, вирішимо в T07.
+  Скрипт не збирає `shared`/`db`, тож у чистому клоні спочатку `pnpm build` (або turbo-задача з `dependsOn: ["build"]` у T07).
+- **`@scarf/scarf`** (телеметрія в `swagger-ui-dist`) явно заборонено в `allowBuilds` (`false`). Інакше `pnpm install` знову завершувався з кодом 1.
+  `swagger-ui-dist` встановлюється як залежність `@nestjs/swagger`, але UI не реєструється (`ui: false`).
+- Swagger сам додає тег `Health` (з назви контролера) і `operationId: HealthController_get`. Від цих назв залежатимуть імена в клієнті (T07).
+- **Після ревʼю T06 (для T07 або першої фічі):**
+  - Описати в OpenAPI формат помилок `{ error: { code, message, details? } }`: спільна zod-схема помилки в `shared`
+    і глобальні відповіді 4xx/5xx. Інакше згенерований клієнт не матиме типу помилки.
+  - Прибрати шум з документа (`info.contact: {}`, `servers: []`, `tags: []`), якщо `openapi.json` комітимемо.

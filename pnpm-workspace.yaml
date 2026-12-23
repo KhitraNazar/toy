@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   '@swc/core': true
   esbuild: true
+  # Telemetry postinstall pulled in by swagger-ui-dist (via @nestjs/swagger); not needed.
+  '@scarf/scarf': false
