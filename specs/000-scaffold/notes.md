@@ -52,3 +52,14 @@
   Варто вирішити через `pnpm approve-builds` або `onlyBuiltDependencies` у `pnpm-workspace.yaml`.
 - **Різні `@types/node`:** `packages/db` має `^26`, `apps/api` має `^24` (Node 24). Варто вирівняти на `^24`.
 - **У тестах `shared` і `db` змінено лише шляхи імпорту** (`./health.js`, `./client.js`) через `nodenext`. Логіку тестів не змінено.
+
+## Після T04
+- Зроблено: `pnpm approve-builds esbuild @swc/core` (`allowBuilds` у `pnpm-workspace.yaml`), тож `pnpm install` знову
+  завершується з кодом 0 (AC1, T12). Прибрано `source-map-support`, у `start` додано `--enable-source-maps`, `@types/node` вирівняно на `^24`.
+- **Для T05:**
+  - додати api залежності `workspace:*` на `@toy-shop/shared` і `@toy-shop/db`;
+  - додати в пакети `dev: tsc -p tsconfig.build.json --watch` (вимога ADR-0013);
+  - `ConfigModule.forRoot(env)` замість повторного `parseEnv`;
+  - `enableShutdownHooks()` у `createApp`;
+  - e2e-тест на `createApp(AppModule)`.
+- **Відкрито:** глобальний exception filter у форматі `{ error: { code, message, details? } }` (CLAUDE.md). Зробити в T05.
