@@ -48,7 +48,7 @@
   - Тест: Playwright — `/uk` і `/en` показують перекладений заголовок.
   - Залежить від: T07, T08
 
-- [ ] T10 [apps/admin] Next.js CMS
+- [x] T10 [apps/admin] Next.js CMS
   - create-next-app, порт 3001, заглушка «Toy Shop CMS».
   - Тест: Playwright — сторінка відкривається, заголовок видно.
   - Залежить від: T08

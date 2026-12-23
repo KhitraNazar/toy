@@ -198,3 +198,21 @@
 - **Після повторного ревʼю T09:** прибрано `beforeEach` зі скиданням моку в групі «home page per locale», бо він конкурував
   із serial-групою «API status». У `typecheck` додано `NEXT_TELEMETRY_DISABLED=1`. Відкладено: тест таймауту в
   `api-health.spec.ts` чекає реальні 2 с; скрипти з інлайн-змінною не працюють у cmd на Windows (потрібен `cross-env`).
+
+## T10
+- **next-intl без маршрутизації.** CMS лише українською (ADR-0011): `src/i18n/request.ts` повертає `locale: 'uk'` і
+  `loadMessages()`, без `routing.ts`, `proxy.ts` і сегмента `[locale]`. `/` віддає 200 без редиректу, `<html lang="uk">`.
+- **Типи ключів.** `src/global.d.ts` задає `AppConfig` (`Locale: 'uk'`, `Messages` з `src/i18n/messages.ts`). Перевірено:
+  `t('nope')` у `page.tsx` дає помилку TS2345 на `tsc --noEmit`.
+- **Телеметрія.** Скрипти admin одразу створено з префіксом `NEXT_TELEMETRY_DISABLED=1` (за зразком вітрини), `turbo.json` і `.env.example`
+  спільні з T09. `telemetry:status` показує `Disabled`.
+- **404 українською (закрито).** `src/app/not-found.tsx` рендерить `notFound.title` (h1) і `notFound.description`.
+  Title задає `generateMetadata` у catch-all `src/app/[...rest]/page.tsx`, який далі викликає `notFound()`
+  (Next 16 ігнорує метадані `not-found.tsx`, див. T09).
+- Скриншоти через Playwright MCP не робилися (інструмент недоступний агенту), сторінку перевіряє e2e.
+- **Після ревʼю T10 (для T11):**
+  - Тест «loadMessages() returns the uk catalog» порівнює `uk.json` сам із собою. Прибрати його або замінити перевіркою
+    `request.ts` (`locale: 'uk'`).
+  - Літерал `'uk'` повторюється в `layout.tsx`, `request.ts` і `global.d.ts`. Винести його в `src/i18n/locale.ts`.
+  - Тип повідомлень у `global.d.ts` admin і storefront задано по-різному. Узгодити.
+  - На 404 адмінки немає посилання «на головну», яке є у вітрині. Додати, коли з'явиться макет CMS.
