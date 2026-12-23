@@ -14,6 +14,13 @@ active="$(printf '%s' "$input" | node -e '
 cd "$CLAUDE_PROJECT_DIR" || exit 0
 [ -d node_modules ] || exit 0
 
+# Беремо версію Node з .nvmrc, якщо nvm є (у PATH може бути інший Node, наприклад з Homebrew).
+NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+if [ -f .nvmrc ] && [ -s "$NVM_DIR/nvm.sh" ]; then
+  # shellcheck source=/dev/null
+  . "$NVM_DIR/nvm.sh" --no-use && nvm use --silent >/dev/null 2>&1
+fi
+
 # Перевіряємо лише якщо є незакомічені зміни в коді.
 [ -z "$(git status --porcelain -- apps packages 2>/dev/null)" ] && exit 0
 
