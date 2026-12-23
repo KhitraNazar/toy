@@ -11,7 +11,7 @@
   - TS, zod, Vitest. Експорт `healthResponseSchema`.
   - Тест: схема приймає валідний health-відповідь і відхиляє невалідний.
 
-- [ ] T03 [packages/db] Пакет `@toy-shop/db`
+- [x] T03 [packages/db] Пакет `@toy-shop/db`
   - Drizzle + `postgres` драйвер + drizzle-kit. Скрипти `db:generate`, `db:migrate`, `db:seed`.
   - Перша міграція: `CREATE EXTENSION IF NOT EXISTS pg_trgm`.
   - Тест (інтеграційний): підключення до БД і `select 1`.
