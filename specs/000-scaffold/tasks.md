@@ -3,7 +3,7 @@
 Версії пакетів — актуальні стабільні на момент встановлення (`pnpm add <pkg>` без версії).
 Генератори запускай з `pnpm dlx`, з прапорцями без інтерактивних питань.
 
-- [ ] T01 [root] Інструменти кореня
+- [x] T01 [root] Інструменти кореня
   - `corepack enable`; додати `packageManager` у package.json; `pnpm add -Dw turbo typescript prettier`.
   - Готово, коли: `pnpm turbo --version` працює.
 
