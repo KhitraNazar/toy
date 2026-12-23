@@ -1,0 +1,17 @@
+{
+  "home": {
+    "title": "Toy Shop",
+    "apiStatus": {
+      "label": "API status",
+      "loading": "Checking…",
+      "ok": "API is up",
+      "error": "API is unavailable"
+    },
+    "refresh": "Refresh"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist or has been moved.",
+    "backHome": "Go to home page"
+  }
+}

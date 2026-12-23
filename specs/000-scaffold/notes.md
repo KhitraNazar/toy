@@ -153,3 +153,48 @@
   - **Для T11:** заборонити alias-імпорти `@toy-shop/ui/*` всередині пакета правилом `no-restricted-imports`.
   - `radix-ui` (метапакет) можна замінити на `@radix-ui/react-slot`, поки інших примітивів немає.
   - CSS (`./styles.css`) віддається з `src`, а не з `dist`. Це свідомий виняток з ADR-0013, бо ADR стосується JS і `.d.ts`.
+
+## T09
+- **Версії:** `next-intl` 4.17.4 (pnpm поставив 4.17.4, а не 4.17.5, ймовірно через політику мінімального віку релізу), `zod` ^4.6.7,
+  `server-only` 0.0.1. `transpilePackages` не знадобився: Next 16 (Turbopack) читає `dist` пакетів і CSS з `src/` `ui` без нього.
+- **Маршрутизація.** `src/proxy.ts` (Next 16 перейменував middleware на proxy) з `createMiddleware(routing)`, `localeDetection: false`.
+  `/` → 307 `/uk`. Невідома локаль `/de` не доходить до `[locale]/layout`: next-intl (`localePrefix: 'always'`) редиректить її на
+  `/uk/de`, а catch-all `[locale]/[...rest]/page.tsx` віддає локалізований 404. Перевірка `hasLocale` + `notFound()` у layout лишилась
+  як захист. Middleware також віддає заголовок `Link` з `hreflang` (uk, en, x-default).
+- **Динамічність.** `ApiStatus` викликає `await connection()` (спосіб Next 16, сумісний із `cacheComponents`), а запит іде з
+  `cache: 'no-store'` і `AbortSignal.timeout(2000)`. У `build` маршрут `/[locale]` позначено `ƒ`. Статус загорнуто в `Suspense`
+  з fallback `home.apiStatus.loading`, тож заголовок сторінки не чекає API.
+- **`typecheck` = `next typegen && tsc --noEmit`.** `next-env.d.ts` і `.next/types` (глобальні `PageProps`/`LayoutProps`) у git немає,
+  тож у чистому клоні (CI) без `typegen` typecheck падав би.
+- **`messages={null}` у `NextIntlClientProvider`.** Клієнтських компонентів з перекладами ще немає, тож повний каталог у браузер не віддаємо.
+  Коли з'являться, передавати лише їхній namespace.
+- **`@parcel/watcher`** (залежність next-intl для екстрактора повідомлень) додано в `allowBuilds: false`, інакше `pnpm install` завершувався з кодом 1.
+- **`API_URL` додано в `passThroughEnv` для `dev`** (strict env mode turbo інакше його відфільтрує) і в `env` для `test:e2e`.
+  Next читає `.env` лише з `apps/storefront/`, не з кореня, тож для `pnpm start` змінну треба задати в оточенні; за замовчуванням `http://localhost:4000`.
+- **Відкрито:**
+  - 404 для динамічних маршрутів SSR-иться як оболонка `<html id="__next_error__">`, а сторінку `not-found` домальовує клієнт
+    з RSC-payload (статус 404, `noindex`, у браузері текст і `lang` правильні). Розібратися, чи це поведінка Next 16 для `notFound()`
+    у динамічному маршруті.
+  - `hreflang` у `<head>` (`alternates.languages`) не додано: для абсолютних URL потрібен `metadataBase` з публічної адреси вітрини
+    (`STOREFRONT_URL`). Зробити з першою SEO-сторінкою каталогу.
+  - Версії `tailwindcss` і `@tailwindcss/postcss` у storefront (`^4.3.5`) збігаються з `ui`, але не зафіксовані спільно (catalog).
+
+## Після ревʼю T09
+- **Телеметрія Next вимкнена (рішення, повторити в T10 для admin):**
+  - скрипти `dev`, `build`, `start` мають префікс `NEXT_TELEMETRY_DISABLED=1 next ...`, тож вона вимкнена незалежно від оболонки й turbo;
+  - `turbo.json`: `globalPassThroughEnv: ["NEXT_TELEMETRY_DISABLED"]`, щоб змінна з оточення доходила до всіх задач у strict env mode;
+  - `.env.example`: `NEXT_TELEMETRY_DISABLED=1` для прямих викликів `next` (npx, IDE);
+  - перевірка: `pnpm --filter @toy-shop/storefront telemetry:status` показує `Status: Disabled`, а без змінної
+    `pnpm --filter @toy-shop/storefront exec next telemetry status` на цій машині показує `Enabled` (глобальне налаштування не змінювали).
+  - `NEXT_TELEMETRY_DEBUG=1` для перевірки не годиться: Next 16.5 друкує події в debug-режимі ще до перевірки `isDisabled`
+    (і нічого не надсилає).
+  - Інлайн-змінна в скрипті працює в sh (macOS, Linux, CI). На Windows без WSL знадобиться `cross-env` або `shellEmulator: true` у pnpm.
+- **`<title>` для 404.** Next 16 ігнорує `generateMetadata` у `not-found.tsx` (перевірено: title лишався з layout). Title
+  `notFound.title` задає `generateMetadata` у catch-all `[locale]/[...rest]/page.tsx`, метадані резолвляться до `notFound()`.
+  Для `notFound()` з інших сторінок (наприклад, товару, якого немає) title доведеться задавати так само в їхньому `generateMetadata`.
+- **Matcher proxy без `api|trpc`.** У вітрини немає власних `/api`-маршрутів, тож `/apiary` теж отримує локаль (`/uk/apiary` → 404).
+  Якщо колись з'являться route handlers під `/api`, matcher треба буде звузити до `api/` (зі слешем).
+- `src/app/favicon.ico` з create-next-app прибрано, `apps/*/next-env.d.ts` додано в `.prettierignore`, `eslint.config.mjs` відформатовано.
+- **Після повторного ревʼю T09:** прибрано `beforeEach` зі скиданням моку в групі «home page per locale», бо він конкурував
+  із serial-групою «API status». У `typecheck` додано `NEXT_TELEMETRY_DISABLED=1`. Відкладено: тест таймауту в
+  `api-health.spec.ts` чекає реальні 2 с; скрипти з інлайн-змінною не працюють у cmd на Windows (потрібен `cross-env`).

@@ -41,7 +41,7 @@
   - Tailwind + shadcn/ui базова конфігурація, компонент `Button`.
   - Тест: Button рендериться (Vitest + Testing Library).
 
-- [ ] T09 [apps/storefront] Next.js вітрина
+- [x] T09 [apps/storefront] Next.js вітрина
   - create-next-app (App Router, TS, Tailwind, ESLint, `src/`-директорія), порт 3000, підключити `@toy-shop/ui`.
   - next-intl: локалі `uk` (default), `en`; `/` → `/uk`; `messages/uk.json`, `messages/en.json`.
   - Головна-заглушка показує статус API через api-client.

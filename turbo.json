@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": ["NEXT_TELEMETRY_DISABLED"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -9,7 +10,7 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PORT", "DATABASE_URL", "REDIS_URL"]
+      "passThroughEnv": ["API_PORT", "DATABASE_URL", "REDIS_URL", "API_URL"]
     },
     "lint": {},
     "typecheck": {
@@ -18,6 +19,11 @@
     "test": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL", "REDIS_URL", "API_PORT"]
+    },
+    "test:e2e": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["API_URL"]
     },
     "@toy-shop/db#test": {
       "dependsOn": ["^build"],
