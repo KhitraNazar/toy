@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { createDb } from '../src/client';
+import { createDb } from '../src/client.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {

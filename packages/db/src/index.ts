@@ -1,1 +1,1 @@
-export { createDb, type DbHandle } from './client';
+export { createDb, type DbHandle } from './client.js';

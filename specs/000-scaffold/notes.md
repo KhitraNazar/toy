@@ -31,3 +31,24 @@
   зміна `.env` не скине кеш. Додати `"globalDependencies": [".env"]` або вимкнути кеш для інтеграційних тестів.
 - **Для T12:** `db:generate` вимагає `DATABASE_URL` (так налаштовано `drizzle.config.ts`), хоча генерації база не потрібна.
   У CI змінну треба задати до цього кроку.
+
+## T04
+- **TypeScript 6 (ADR-0013).** Вирішує ризики з T01 і T02: увесь монорепо на `typescript@^6` (у lockfile лише 6.0.3),
+  `shared` і `db` збираються `tsc` у `dist/`, відносні імпорти з `.js`, `module: nodenext`.
+- **Watch-режим пакетів не зроблено.** `turbo dev` один раз збирає `^build`, але зміни в `shared`/`db` під час `pnpm dev`
+  api не побачить без ручного `build`. Варіант: скрипт `dev: tsc -p tsconfig.build.json --watch` у пакетах
+  (persistent-задача turbo), але тоді `dev` api не має чекати на `^dev`.
+- **api ще не залежить від `@toy-shop/shared` і `@toy-shop/db`.** Перевірено тимчасово: з `workspace:*` api бачить
+  типи обох пакетів, `node dist/...` імпортує їх після білду, turbo збирає їх перед `typecheck` api. Залежності прибрано;
+  їх треба додати в T05 (health).
+- **`ConfigModule` викликає `parseEnv(process.env)` вдруге.** `main.ts` парсить env до старту Nest, щоб падати
+  зрозуміло, а модуль парсить окремо для DI. Це дешево, але якщо знадобиться один джерело, можна зробити
+  `ConfigModule.forRoot(env)`.
+- **`dev` використовує `nest start --env-file ../../.env`** (Nest CLI 12 пропускає відсутній файл і перезапускає
+  застосунок при його зміні). `start` запускає звичайний Node: `node --env-file-if-exists=../../.env dist/main.js`.
+  Змінні з оточення мають пріоритет (перевірено).
+- **Шум від pnpm `verifyDepsBeforeRun`.** Кожен `pnpm <script>` пробує install і пише
+  `ERR_PNPM_IGNORED_BUILDS` (тепер також для `@swc/core`) та WARN про «install failed». Скрипти при цьому працюють.
+  Варто вирішити через `pnpm approve-builds` або `onlyBuiltDependencies` у `pnpm-workspace.yaml`.
+- **Різні `@types/node`:** `packages/db` має `^26`, `apps/api` має `^24` (Node 24). Варто вирівняти на `^24`.
+- **У тестах `shared` і `db` змінено лише шляхи імпорту** (`./health.js`, `./client.js`) через `nodenext`. Логіку тестів не змінено.

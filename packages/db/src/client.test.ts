@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDb } from './client';
+import { createDb } from './client.js';
 
 // Integration test against a real Postgres (`pnpm db:up`). No mocks, no skip:
 // if the database is unreachable the test must fail loudly.

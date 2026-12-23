@@ -1,4 +1,4 @@
-import { runMigrations } from '../src/migrate';
+import { runMigrations } from '../src/migrate.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {

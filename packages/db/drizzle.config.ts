@@ -1,5 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
-import { loadRootEnv, requireDatabaseUrl } from './load-env';
+import { loadRootEnv, requireDatabaseUrl } from './load-env.js';
 
 loadRootEnv();
 

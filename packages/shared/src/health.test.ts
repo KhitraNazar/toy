@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { healthResponseSchema } from './health';
+import { healthResponseSchema } from './health.js';
 
 describe('healthResponseSchema', () => {
   it('accepts a fully healthy response', () => {

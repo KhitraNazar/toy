@@ -17,7 +17,7 @@
   - Тест (інтеграційний): підключення до БД і `select 1`.
   - Залежить від: T01
 
-- [ ] T04 [apps/api] NestJS застосунок `@toy-shop/api`
+- [x] T04 [apps/api] NestJS застосунок `@toy-shop/api`
   - Генерувати Nest CLI в `apps/api` (без git, pnpm). Глобальний префікс `/api`, порт з `API_PORT`.
   - Конфіг через zod-валідацію env (падає на старті, якщо змінних немає).
   - Vitest замість Jest.
