@@ -20,6 +20,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- migrating to next/root-params is a separate change (see specs/000-scaffold/notes.md, T11)
   setRequestLocale(locale);
 
   return (

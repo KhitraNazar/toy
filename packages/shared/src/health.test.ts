@@ -17,8 +17,11 @@ describe('healthResponseSchema', () => {
   });
 
   it.each(['status', 'db', 'redis'] as const)('rejects a response missing %s', (field) => {
-    const input: Record<string, string> = { status: 'ok', db: 'ok', redis: 'ok' };
-    delete input[field];
+    const { [field]: _omitted, ...input }: Record<string, string> = {
+      status: 'ok',
+      db: 'ok',
+      redis: 'ok',
+    };
     expect(healthResponseSchema.safeParse(input).success).toBe(false);
   });
 

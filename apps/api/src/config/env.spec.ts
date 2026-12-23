@@ -26,8 +26,7 @@ describe('parseEnv', () => {
   });
 
   it.each(['DATABASE_URL', 'REDIS_URL'] as const)('throws naming %s when it is missing', (name) => {
-    const raw: Record<string, string | undefined> = { ...valid };
-    delete raw[name];
+    const { [name]: _omitted, ...raw }: Record<string, string | undefined> = valid;
 
     expect(() => parseEnv(raw)).toThrow(name);
   });

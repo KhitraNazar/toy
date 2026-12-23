@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
+import { Controller, Get, Module } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.factory.js';
+import { createApp, type HttpApp } from '../src/app.factory.js';
 
 // A throwaway route proves that controllers end up under the global prefix.
 @Controller('probe')
@@ -17,7 +17,7 @@ class ProbeController {
 class ProbeModule {}
 
 describe('createApp', () => {
-  let app: INestApplication;
+  let app: HttpApp;
 
   beforeAll(async () => {
     app = await createApp(ProbeModule);

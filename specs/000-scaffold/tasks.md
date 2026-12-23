@@ -53,7 +53,7 @@
   - Тест: Playwright — сторінка відкривається, заголовок видно.
   - Залежить від: T08
 
-- [ ] T11 [root] ESLint і typecheck у всіх пакетах
+- [x] T11 [root] ESLint і typecheck у всіх пакетах
   - Кожен пакет має скрипти `lint`, `typecheck`, `test`.
   - Готово, коли: `pnpm lint && pnpm typecheck && pnpm test` зелені з кореня.
 

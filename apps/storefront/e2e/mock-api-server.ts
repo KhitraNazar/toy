@@ -58,7 +58,7 @@ const server = createServer((req, res) => {
     return;
   }
 
-  send(404, { error: { code: 'NOT_FOUND', message: `${req.method} ${path}` } });
+  send(404, { error: { code: 'NOT_FOUND', message: `${String(req.method)} ${path}` } });
 });
 
 server.listen(port, () => {

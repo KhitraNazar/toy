@@ -6,12 +6,14 @@ const baseUrl = 'http://api.test:4000';
 
 function stubFetch(status: number, body: unknown) {
   const requests: Request[] = [];
-  const fetch = async (input: Request): Promise<Response> => {
+  const fetch = (input: Request): Promise<Response> => {
     requests.push(input);
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return Promise.resolve(
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
   };
   return { fetch, requests };
 }

@@ -9,11 +9,11 @@ import {
   Module,
   NotFoundException,
   ServiceUnavailableException,
-  type INestApplication,
 } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.factory.js';
+import { createApp, type HttpApp } from '../src/app.factory.js';
+import type { ErrorBody } from '../src/common/filters/all-exceptions.filter.js';
 
 // Probe routes throw the errors the global filter must render as { error: { code, message, details? } }.
 @Controller('probe')
@@ -73,7 +73,7 @@ class ProbeModule {}
 const GENERIC_500 = { error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } };
 
 describe('error format (global exception filter)', () => {
-  let app: INestApplication;
+  let app: HttpApp;
 
   beforeAll(async () => {
     app = await createApp(ProbeModule);
@@ -130,9 +130,9 @@ describe('error format (global exception filter)', () => {
 
       expect(res.status).toBe(400);
       expect(res.body).toEqual({
-        error: { code: 'BAD_REQUEST', message: expect.any(String), details: ['a', 'b'] },
+        error: { code: 'BAD_REQUEST', message: expect.any(String) as unknown, details: ['a', 'b'] },
       });
-      expect(res.body.error.message).not.toBe('');
+      expect((res.body as ErrorBody).error.message).not.toBe('');
     });
   });
 
@@ -150,9 +150,9 @@ describe('error format (global exception filter)', () => {
 
       expect(res.status).toBe(503);
       expect(res.body).toEqual({
-        error: { code: 'SERVICE_UNAVAILABLE', message: expect.any(String) },
+        error: { code: 'SERVICE_UNAVAILABLE', message: expect.any(String) as unknown },
       });
-      expect(res.body.error.message).not.toBe('');
+      expect((res.body as ErrorBody).error.message).not.toBe('');
       expect(res.text).not.toContain('10.0.0.5');
       expect(res.text).not.toContain('refused');
     });
@@ -161,7 +161,9 @@ describe('error format (global exception filter)', () => {
       const res = await request(app.getHttpServer()).get('/api/probe/bad-gateway-with-details');
 
       expect(res.status).toBe(502);
-      expect(res.body).toEqual({ error: { code: 'BAD_GATEWAY', message: expect.any(String) } });
+      expect(res.body).toEqual({
+        error: { code: 'BAD_GATEWAY', message: expect.any(String) as unknown },
+      });
       expect(res.text).not.toContain('secret');
     });
   });

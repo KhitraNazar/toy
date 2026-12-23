@@ -17,7 +17,9 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`Timed out after ${ms} ms`)), ms);
+        timer = setTimeout(() => {
+          reject(new Error(`Timed out after ${ms} ms`));
+        }, ms);
       }),
     ]);
   } finally {

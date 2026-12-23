@@ -18,6 +18,7 @@ describe('createDb (integration, real Postgres)', () => {
   });
 
   afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     await handle?.close();
   });
 

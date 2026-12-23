@@ -12,7 +12,10 @@
       "persistent": true,
       "passThroughEnv": ["API_PORT", "DATABASE_URL", "REDIS_URL", "API_URL"]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "typecheck": {
       "dependsOn": ["^build"]
     },

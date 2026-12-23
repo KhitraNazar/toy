@@ -29,8 +29,8 @@ describe('getApiHealth', () => {
   });
 
   it('returns ok for 200 with status "ok" and calls GET /api/health on API_URL', async () => {
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { status: 'ok', db: 'ok', redis: 'ok' }),
+    const fetchMock = stubFetch(() =>
+      Promise.resolve(jsonResponse(200, { status: 'ok', db: 'ok', redis: 'ok' })),
     );
 
     await expect(getApiHealth()).resolves.toBe('ok');
@@ -42,21 +42,23 @@ describe('getApiHealth', () => {
   });
 
   it('returns error for 503', async () => {
-    stubFetch(async () => jsonResponse(503, { status: 'error', db: 'ok', redis: 'error' }));
+    stubFetch(() =>
+      Promise.resolve(jsonResponse(503, { status: 'error', db: 'ok', redis: 'error' })),
+    );
 
     await expect(getApiHealth()).resolves.toBe('error');
   });
 
   it('returns error for 200 whose body says status "error"', async () => {
-    stubFetch(async () => jsonResponse(200, { status: 'error', db: 'error', redis: 'ok' }));
+    stubFetch(() =>
+      Promise.resolve(jsonResponse(200, { status: 'error', db: 'error', redis: 'ok' })),
+    );
 
     await expect(getApiHealth()).resolves.toBe('error');
   });
 
   it('returns error on a network failure', async () => {
-    stubFetch(async () => {
-      throw new TypeError('fetch failed');
-    });
+    stubFetch(() => Promise.reject(new TypeError('fetch failed')));
 
     await expect(getApiHealth()).resolves.toBe('error');
   });
@@ -66,9 +68,14 @@ describe('getApiHealth', () => {
     stubFetch(
       (request) =>
         new Promise<Response>((_, reject) => {
-          request.signal.addEventListener('abort', () => reject(request.signal.reason), {
-            once: true,
-          });
+          request.signal.addEventListener(
+            'abort',
+            () => {
+              // AbortSignal.timeout() aborts with a TimeoutError DOMException, which is an Error.
+              reject(request.signal.reason as Error);
+            },
+            { once: true },
+          );
         }),
     );
 

@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 import { createServer, type Server, type Socket } from 'node:net';
-import type { INestApplication } from '@nestjs/common';
 import { createDb, type DbHandle } from '@toy-shop/db';
 import { healthResponseSchema } from '@toy-shop/shared';
 import { sql } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.factory.js';
+import { createApp, type HttpApp } from '../src/app.factory.js';
+import type { ErrorBody } from '../src/common/filters/all-exceptions.filter.js';
 import { AppModule } from '../src/app.module.js';
 
 // E2e tests against real Postgres and Redis (`pnpm db:up`). No mocks, no skip:
@@ -35,12 +35,12 @@ const APP_BOOT_TIMEOUT_MS = 10_000;
  * env source. `createApp(rootModule, { env })` makes `ConfigModule` parse `env` instead of
  * `process.env`, so the global environment is never mutated and tests cannot leak config into each other.
  */
-function createAppWithEnv(overrides: Record<string, string>): Promise<INestApplication> {
+function createAppWithEnv(overrides: Record<string, string>): Promise<HttpApp> {
   return createApp(AppModule, { env: { ...process.env, ...overrides } });
 }
 
 /** Boots and initialises an app with env overrides. */
-async function startAppWithEnv(overrides: Record<string, string>): Promise<INestApplication> {
+async function startAppWithEnv(overrides: Record<string, string>): Promise<HttpApp> {
   const app = await createAppWithEnv(overrides);
   await app.init();
   return app;
@@ -70,7 +70,7 @@ async function eventually(check: () => Promise<void>, timeoutMs = 2000): Promise
 
 describe('GET /api/health (e2e, real Postgres and Redis)', () => {
   describe('when Postgres and Redis are up', () => {
-    let app: INestApplication;
+    let app: HttpApp;
 
     beforeAll(async () => {
       app = await createApp(AppModule);
@@ -78,6 +78,7 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
     }, APP_BOOT_TIMEOUT_MS);
 
     afterAll(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
       await app?.close();
     });
 
@@ -100,13 +101,14 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
   });
 
   describe('when Redis is unreachable', () => {
-    let app: INestApplication;
+    let app: HttpApp;
 
     beforeAll(async () => {
       app = await startAppWithEnv({ REDIS_URL: CLOSED_REDIS_URL });
     }, APP_BOOT_TIMEOUT_MS);
 
     afterAll(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
       await app?.close();
     });
 
@@ -127,13 +129,14 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
   });
 
   describe('when Postgres is unreachable', () => {
-    let app: INestApplication;
+    let app: HttpApp;
 
     beforeAll(async () => {
       app = await startAppWithEnv({ DATABASE_URL: CLOSED_DATABASE_URL });
     }, APP_BOOT_TIMEOUT_MS);
 
     afterAll(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
       await app?.close();
     });
 
@@ -154,7 +157,7 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
   });
 
   describe('when both Postgres and Redis are unreachable', () => {
-    let app: INestApplication;
+    let app: HttpApp;
 
     beforeAll(async () => {
       app = await startAppWithEnv({
@@ -164,6 +167,7 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
     }, APP_BOOT_TIMEOUT_MS);
 
     afterAll(async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
       await app?.close();
     });
 
@@ -181,7 +185,7 @@ describe('GET /api/health (e2e, real Postgres and Redis)', () => {
 });
 
 describe('error format (global exception filter)', () => {
-  let app: INestApplication;
+  let app: HttpApp;
 
   beforeAll(async () => {
     app = await createApp(AppModule);
@@ -189,6 +193,7 @@ describe('error format (global exception filter)', () => {
   }, APP_BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     await app?.close();
   });
 
@@ -197,15 +202,16 @@ describe('error format (global exception filter)', () => {
 
     expect(res.status).toBe(404);
     expect(res.headers['content-type']).toMatch(/application\/json/);
-    expect(Object.keys(res.body)).toEqual(['error']);
-    expect(res.body.error).toEqual(
+    const body = res.body as ErrorBody;
+    expect(Object.keys(body)).toEqual(['error']);
+    expect(body.error).toEqual(
       expect.objectContaining({
-        code: expect.any(String),
-        message: expect.any(String),
+        code: expect.any(String) as unknown,
+        message: expect.any(String) as unknown,
       }),
     );
-    expect(res.body.error.code).not.toBe('');
-    expect(res.body.error.message).not.toBe('');
+    expect(body.error.code).not.toBe('');
+    expect(body.error.message).not.toBe('');
   });
 });
 
@@ -221,7 +227,9 @@ describe('graceful shutdown', () => {
   });
 
   afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     await probeDb?.close();
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     probeRedis?.disconnect();
   });
 
@@ -253,28 +261,36 @@ describe('graceful shutdown', () => {
 });
 
 describe('createApp(AppModule, { env })', () => {
-  it('uses the given env instead of process.env', async () => {
-    const app = await startAppWithEnv({ REDIS_URL: CLOSED_REDIS_URL });
-    try {
-      // process.env still points at a live Redis, so only the injected env can produce this.
-      expect(process.env.REDIS_URL).toBe(REDIS_URL);
-      const res = await request(app.getHttpServer()).get('/api/health');
-      expect(res.status).toBe(503);
-      expect(res.body).toEqual({ status: 'error', db: 'ok', redis: 'error' });
-    } finally {
-      await app.close();
-    }
-  }, DEGRADED_TEST_TIMEOUT_MS);
+  it(
+    'uses the given env instead of process.env',
+    async () => {
+      const app = await startAppWithEnv({ REDIS_URL: CLOSED_REDIS_URL });
+      try {
+        // process.env still points at a live Redis, so only the injected env can produce this.
+        expect(process.env.REDIS_URL).toBe(REDIS_URL);
+        const res = await request(app.getHttpServer()).get('/api/health');
+        expect(res.status).toBe(503);
+        expect(res.body).toEqual({ status: 'error', db: 'ok', redis: 'error' });
+      } finally {
+        await app.close();
+      }
+    },
+    DEGRADED_TEST_TIMEOUT_MS,
+  );
 
-  it('does not modify process.env', async () => {
-    const before = { ...process.env };
-    const app = await startAppWithEnv({ REDIS_URL: CLOSED_REDIS_URL, API_PORT: '4999' });
-    try {
-      expect({ ...process.env }).toEqual(before);
-    } finally {
-      await app.close();
-    }
-  }, APP_BOOT_TIMEOUT_MS);
+  it(
+    'does not modify process.env',
+    async () => {
+      const before = { ...process.env };
+      const app = await startAppWithEnv({ REDIS_URL: CLOSED_REDIS_URL, API_PORT: '4999' });
+      try {
+        expect({ ...process.env }).toEqual(before);
+      } finally {
+        await app.close();
+      }
+    },
+    APP_BOOT_TIMEOUT_MS,
+  );
 
   it('validates the given env and rejects naming the invalid variable', async () => {
     // process.env is valid here; the failure must come from the injected env.
@@ -307,7 +323,11 @@ describe('shutdown with an unresponsive Postgres', () => {
     for (const socket of sockets) {
       socket.destroy();
     }
-    await new Promise<void>((resolve) => silentServer.close(() => resolve()));
+    await new Promise<void>((resolve) =>
+      silentServer.close(() => {
+        resolve();
+      }),
+    );
   });
 
   it('reports db error and app.close() finishes quickly', async () => {
@@ -320,7 +340,11 @@ describe('shutdown with an unresponsive Postgres', () => {
     const startedAt = Date.now();
     const outcome = await Promise.race([
       app.close().then(() => 'closed' as const),
-      new Promise<'timed out'>((resolve) => setTimeout(() => resolve('timed out'), SHUTDOWN_BUDGET_MS)),
+      new Promise<'timed out'>((resolve) =>
+        setTimeout(() => {
+          resolve('timed out');
+        }, SHUTDOWN_BUDGET_MS),
+      ),
     ]);
     const elapsedMs = Date.now() - startedAt;
 
@@ -333,7 +357,7 @@ describe('health with a Redis that stopped answering', () => {
   // `CLIENT PAUSE ... ALL` keeps connections open but stops serving commands: a hung Redis.
   const PAUSE_MS = 3000;
   const HUNG_RESPONSE_MS = 1500;
-  let app: INestApplication;
+  let app: HttpApp;
   let probeRedis: Redis;
 
   beforeAll(async () => {
@@ -347,25 +371,31 @@ describe('health with a Redis that stopped answering', () => {
   });
 
   afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     await app?.close();
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset when beforeAll failed
     probeRedis?.disconnect();
   });
 
-  it('returns 503 with redis error within the time budget', async () => {
-    // Warm up: the app's Redis connection is established and healthy before the pause.
-    await request(app.getHttpServer()).get('/api/health').expect(200);
+  it(
+    'returns 503 with redis error within the time budget',
+    async () => {
+      // Warm up: the app's Redis connection is established and healthy before the pause.
+      await request(app.getHttpServer()).get('/api/health').expect(200);
 
-    await probeRedis.call('CLIENT', 'PAUSE', String(PAUSE_MS), 'ALL');
-    try {
-      const startedAt = Date.now();
-      const res = await request(app.getHttpServer()).get('/api/health');
-      const elapsedMs = Date.now() - startedAt;
+      await probeRedis.call('CLIENT', 'PAUSE', String(PAUSE_MS), 'ALL');
+      try {
+        const startedAt = Date.now();
+        const res = await request(app.getHttpServer()).get('/api/health');
+        const elapsedMs = Date.now() - startedAt;
 
-      expect(res.status).toBe(503);
-      expect(res.body).toEqual({ status: 'error', db: 'ok', redis: 'error' });
-      expect(elapsedMs).toBeLessThan(HUNG_RESPONSE_MS);
-    } finally {
-      await probeRedis.call('CLIENT', 'UNPAUSE');
-    }
-  }, DEGRADED_TEST_TIMEOUT_MS);
+        expect(res.status).toBe(503);
+        expect(res.body).toEqual({ status: 'error', db: 'ok', redis: 'error' });
+        expect(elapsedMs).toBeLessThan(HUNG_RESPONSE_MS);
+      } finally {
+        await probeRedis.call('CLIENT', 'UNPAUSE');
+      }
+    },
+    DEGRADED_TEST_TIMEOUT_MS,
+  );
 });

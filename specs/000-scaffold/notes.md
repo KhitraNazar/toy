@@ -216,3 +216,65 @@
   - Літерал `'uk'` повторюється в `layout.tsx`, `request.ts` і `global.d.ts`. Винести його в `src/i18n/locale.ts`.
   - Тип повідомлень у `global.d.ts` admin і storefront задано по-різному. Узгодити.
   - На 404 адмінки немає посилання «на головну», яке є у вітрині. Додати, коли з'явиться макет CMS.
+
+## T11
+- **Версії:** `eslint` 10.17.0, `typescript-eslint` 8.77.0 (peer `typescript <6.1.0`, у нас 6.0.3), `@eslint/js` 10.0.1,
+  `@eslint-community/eslint-plugin-eslint-comments` 4.8.1, `eslint-plugin-react-hooks` 7.1.1, `globals` 17.15.1,
+  `eslint-config-next` 16.5.3 (точна версія, як у `next`).
+- **`@toy-shop/eslint-config`** (`src/index.js`, без збірки): `base` = `@eslint/js` recommended + `strictTypeChecked`
+  (`projectService: true`) + eslint-comments recommended з `require-description`, `ban-ts-comment`
+  (`@ts-expect-error` лише з описом), `reportUnusedDisableDirectives: 'error'`. Для `*.{js,mjs,cjs,jsx}`
+  (eslint/postcss-конфіги, `scripts/*.mjs`) type-aware правила вимкнено (`disableTypeChecked`), бо вони не входять у TS-проєкт.
+- **Налаштовані правила в `base`:** `restrict-template-expressions` з `allowNumber: true` (порти, мс і статуси в рядках),
+  `no-unused-vars` з `ignoreRestSiblings: true` (omit через rest-деструктуризацію). У `api`: `no-extraneous-class`
+  з `allowWithDecorator: true` (порожні класи `@Module`). Жодне правило повністю не вимкнено.
+- **ADR-0001 (`api`).** `@typescript-eslint/no-restricted-imports` з regex на `*.repository` (з `.js` і без) іншого модуля.
+  Файл на глибині `d` у `src/modules/<module>/` виходить зі свого модуля рівно через `d` сегментів `../`, тому на кожну глибину
+  (до 5) окремий блок `files`. Власні `../<module>.repository.js` з `dto/` дозволені. Перевірено на вкладених шляхах і на `../../modules/x/...`.
+- **ADR-0010 (`next`).** `next` = `eslint-config-next/core-web-vitals` + `base` + заборона `@toy-shop/db`, `drizzle-orm`, `drizzle-kit`,
+  `postgres` (і підшляхи). `eslint-config-next` тепер залежність `@toy-shop/eslint-config`, із застосунків прибрано.
+  `eslint-config-next/typescript` не підключено: це `tseslint.configs.recommended`, підмножина `strictTypeChecked`.
+  Правила `@next/next/*` (22, у т.ч. core-web-vitals як `error`), `react-hooks/*`, `jsx-a11y/*` у застосунках лишились (`--print-config`).
+  **При оновленні `next` оновлювати `eslint-config-next` у `packages/eslint-config` до тієї ж версії.**
+- **`react` (`packages/ui`).** `react-hooks` `recommended-latest` (з правилами React Compiler) і заборона `@toy-shop/ui/*`.
+- **Скрипт `lint` = `eslint --max-warnings 0`** у всіх 8 пакетах, щоб попередження (наприклад, jsx-a11y з eslint-config-next) не накопичувались.
+  Ігнор: `dist`, `.next`, `.turbo`, `coverage` (у `base`), `migrations/**` (db), `src/generated/**` (api-client),
+  `next-env.d.ts`, `test-results`, `playwright-report` (застосунки), `test/fixtures/**` (eslint-config). Конфіг-файли `*.config.ts`,
+  `vitest.*`, `scripts/*` і e2e уже входили в tsconfig пакетів, `allowDefaultProject` не знадобився.
+- **turbo:** `lint` з `dependsOn: ["^build"]` і `outputs: []`.
+- **tsconfig Next.** `apps/storefront` і `apps/admin` тепер `extends: ../../tsconfig.base.json`. Лишились специфічні для Next опції:
+  `lib` з DOM, `allowJs`, `noEmit`, `jsx`, `incremental`, плагін `next`, `paths`; `declaration`/`sourceMap` вимкнено (noEmit).
+  Додались `noUncheckedIndexedAccess`, `noImplicitOverride`, `target: ES2023`. `next build` і `next typegen` tsconfig не переписують,
+  typecheck зелений.
+- **Виправлено 88 порушень** (поведінку не змінено): api 65 (src 9, тести 56), storefront 18, admin 2, shared 1, db 1, api-client 1.
+  - `createApp` повертає `HttpApp = INestApplication<http.Server>`, тож `request(app.getHttpServer())` у тестах типізовано без `any`.
+  - `AllExceptionsFilter` порівнює статус з `const INTERNAL_SERVER_ERROR: number` замість enum (`no-unsafe-enum-comparison`).
+  - У тестах `res.body` приводиться до `ErrorBody`, `expect.any(...)` до `unknown`; `delete obj[key]` замінено на rest-деструктуризацію;
+    `async` без `await` замінено на `Promise.resolve`/`Promise.reject`. Перевірки тестів не змінювались.
+  - Точкові `eslint-disable` з причиною: `no-unsafe-class-instance-assignment` у `createApp` (Nest оголошує опції класом,
+    а документує обʼєкт-літерал); `no-unnecessary-condition` на `x?.close()` в `afterAll` (10 місць у `health.e2e-spec.ts` і
+    `client.test.ts` db: змінна не задана, якщо `beforeAll` упав); `no-deprecated` для next-intl (див. нижче).
+- **Відкрито:**
+  - **next-intl `setRequestLocale` і `requestLocale` позначено deprecated** на користь `next/root-params`. Три точкові disable
+    (`[locale]/layout.tsx`, `[locale]/page.tsx`, `i18n/request.ts`). Міграція змінює поведінку, окрема задача.
+  - **`@toy-shop/db` subpath-таблиці не покрито.** Коли таблиці зʼявляться в `packages/db` (наприклад, `@toy-shop/db/schema/inventory`),
+    правило ADR-0001 у `api` має забороняти модулю імпорт чужих таблиць із пакета (див. «Після ревʼю T11»).
+  - Межі модулів перевіряються до глибини 5 під `src/modules/<module>/` (`MAX_MODULE_DEPTH`).
+  - Пункти після ревʼю T10 для admin (тест `loadMessages`, літерал `'uk'`, тип повідомлень у `global.d.ts`, посилання на 404)
+    не стосуються лінту і лишаються відкритими. `loadMessages` лише перестав бути `async` (повертає `Promise.resolve(uk)`).
+- **Після ревʼю T11:**
+  - Правило ADR-0001 обмежено чужими `*.repository`. Таблиці живуть у `packages/db/src/schema/<module>.ts` і доступні через
+    `@toy-shop/db`, тож обхід через `@toy-shop/db` лінт поки не ловить. Вирішити, коли з'являться перші таблиці:
+    subpath-експорти за модулями або правило на імена таблиць.
+  - Плагін `@typescript-eslint` реєструється і в `typescript-eslint`, і в `eslint-config-next` (`next/typescript` всередині
+    core-web-vitals). Вони мають резолвитися в одну версію, інакше ESLint впаде з «Cannot redefine plugin».
+  - Unmet peer `eslint@10` для `eslint-plugin-import`, `jsx-a11y`, `react` (від `eslint-config-next`). Працює, стежити при оновленнях.
+  - `src/index.d.ts` у eslint-config написано вручну, з `index.js` його ніщо не звіряє. Варто ввімкнути `checkJs`.
+  - Конфіг `react` (ui) свідомо містить лише `react-hooks`. `eslint-plugin-react` і `jsx-a11y` додати, коли в ui з'явиться розмітка з a11y-ризиками.
+  - **Виправлення правила ADR-0001.** Прибрано `*.schema` (таблиці не живуть під `modules/`). Сегмент модуля в regex тепер
+    `(?!\.\.)[^/]+`: раніше `[^/]+` захоплював `..`, і `../../common/x.repository.js` хибно заборонявся.
+  - **Рішення: вихід із модуля й повернення в нього заборонено.** `no-restricted-imports` не знає назви поточного модуля, тому
+    `../catalog/catalog.repository.js` з `catalog/` теж помилка (стильове правило). Усередині модуля імпорти відносні й не виходять
+    за його теку. Тест «rejects leaving the module to import its own repository» замінив «allows its own repository addressed through
+    the module folder» (рішення координатора, фікстура та сама). Повідомлення правила: «Do not import another module's repository
+    (ADR-0001); inside a module, import its files relatively without leaving the module folder.»

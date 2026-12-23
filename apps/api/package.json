@@ -9,6 +9,7 @@
     "start": "node --enable-source-maps --env-file-if-exists=../../.env dist/main.js",
     "openapi:export": "nest build && node --env-file=openapi-export.env --env-file-if-exists=../../.env dist/openapi-export.js ../../packages/api-client/openapi.json",
     "test": "vitest run",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -29,9 +30,11 @@
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
     "@swc/core": "^1.16.32",
+    "@toy-shop/eslint-config": "workspace:*",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
+    "eslint": "^10.17.0",
     "supertest": "^7.0.0",
     "typescript": "^6.0.3",
     "unplugin-swc": "^2.0.0",

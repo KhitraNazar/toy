@@ -14,13 +14,16 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "test": "vitest run",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
+    "@toy-shop/eslint-config": "workspace:*",
     "@toy-shop/shared": "workspace:*",
+    "eslint": "^10.17.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

@@ -36,6 +36,9 @@ function fromHttpException(exception: HttpException): ErrorBody['error'] {
   return details === undefined ? { code, message: text } : { code, message: text, details };
 }
 
+/** `getStatus()` is a plain number, so compare it to a number rather than to the enum. */
+const INTERNAL_SERVER_ERROR: number = HttpStatus.INTERNAL_SERVER_ERROR;
+
 const GENERIC_500: ErrorBody = {
   error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
 };
@@ -60,12 +63,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
-      if (status < HttpStatus.INTERNAL_SERVER_ERROR) {
+      if (status < INTERNAL_SERVER_ERROR) {
         res.status(status).json({ error: fromHttpException(exception) } satisfies ErrorBody);
         return;
       }
       this.logError(exception);
-      if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+      if (status === INTERNAL_SERVER_ERROR) {
         res.status(status).json(GENERIC_500);
         return;
       }

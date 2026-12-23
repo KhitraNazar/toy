@@ -1,10 +1,9 @@
 import 'reflect-metadata';
 import { readFile } from 'node:fs/promises';
-import type { INestApplication } from '@nestjs/common';
 import { healthResponseSchema } from '@toy-shop/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.factory.js';
+import { createApp, type HttpApp } from '../src/app.factory.js';
 import { AppModule } from '../src/app.module.js';
 
 // The contract is checked through the published document only, not through the library that builds it
@@ -85,7 +84,7 @@ function expectHealthShape(doc: JsonObject, schema: JsonObject): void {
 }
 
 describe('GET /api/openapi.json (e2e)', () => {
-  let app: INestApplication;
+  let app: HttpApp;
 
   beforeAll(async () => {
     app = await createApp(AppModule);
@@ -191,7 +190,7 @@ describe('OpenAPI document determinism (e2e)', () => {
   it(
     'is identical across two independently created apps',
     async () => {
-      const apps: INestApplication[] = [];
+      const apps: HttpApp[] = [];
       try {
         const texts: string[] = [];
         for (let i = 0; i < 2; i += 1) {
