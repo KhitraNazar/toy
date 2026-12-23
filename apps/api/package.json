@@ -7,7 +7,7 @@
     "dev": "nest start --watch --env-file ../../.env",
     "build": "nest build",
     "start": "node --enable-source-maps --env-file-if-exists=../../.env dist/main.js",
-    "openapi:export": "nest build && node --env-file-if-exists=../../.env dist/openapi-export.js openapi.json",
+    "openapi:export": "nest build && node --env-file=openapi-export.env --env-file-if-exists=../../.env dist/openapi-export.js ../../packages/api-client/openapi.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

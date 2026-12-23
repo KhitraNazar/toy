@@ -9,6 +9,7 @@
     "test": "turbo test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "api:generate": "turbo build --filter=@toy-shop/api^... && pnpm --filter @toy-shop/api openapi:export && pnpm --filter @toy-shop/api-client generate",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },

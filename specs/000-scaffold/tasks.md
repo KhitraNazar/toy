@@ -32,7 +32,7 @@
   - Тест: документ містить шлях `/api/health`.
   - Залежить від: T05
 
-- [ ] T07 [packages/api-client] Згенерований клієнт
+- [x] T07 [packages/api-client] Згенерований клієнт
   - `openapi-typescript` + `openapi-fetch`; кореневий скрипт `pnpm api:generate`.
   - Згенеровані файли в `src/generated/` (позначені як generated).
   - Залежить від: T06

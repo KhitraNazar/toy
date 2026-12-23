@@ -110,3 +110,21 @@
   - Описати в OpenAPI формат помилок `{ error: { code, message, details? } }`: спільна zod-схема помилки в `shared`
     і глобальні відповіді 4xx/5xx. Інакше згенерований клієнт не матиме типу помилки.
   - Прибрати шум з документа (`info.contact: {}`, `servers: []`, `tags: []`), якщо `openapi.json` комітимемо.
+
+## T07
+- **Знімок комітимо.** `packages/api-client/openapi.json` і `src/generated/schema.ts` у git, збірка `api-client` не потребує api чи БД.
+  Єдиний шлях оновлення: `pnpm api:generate` з кореня (`turbo build --filter=@toy-shop/api^...` → `openapi:export` → `generate`).
+  Повторний запуск не дає диффу (перевірено). `apps/api/openapi.json` з `.gitignore` прибрано, експорт пише одразу в `packages/api-client/`.
+- **Env для експорту.** `openapi:export` запускає `node --env-file=openapi-export.env --env-file-if-exists=../../.env`:
+  спершу заглушки з `apps/api/openapi-export.env` (закомічено), потім `.env`, якщо він є. Змінні з оточення мають пріоритет над обома.
+  У CI (T12) нічого задавати не треба: документ від env не залежить (перевірено: з самими заглушками вихід ідентичний).
+- **Peer-попередження:** `openapi-typescript` 7.13 має peer `typescript ^5.x`, у нас 6.0.3 (ADR-0013). Генерація працює, типи коректні.
+- **Banner.** CLI `openapi-typescript` не має опції banner, тому `scripts/add-banner.mjs` дописує рядок після генерації.
+- **`.prettierignore`** додано: згенеровані файли api-client, `dist`, кеші, lockfile, `packages/db/migrations/`.
+- **Шум у документі прибрано** (`info.contact: {}`, `servers: []`, `tags: []`) у `buildOpenApiDocument`. `components.schemas: {}` лишився.
+- **Відкрито:**
+  - Тип помилки `{ error: { code, message, details? } }` у документі ще не описано (див. ревʼю T06), тож `error` у клієнті для 4xx/5xx
+    типізовано лише там, де відповідь описано явно (зараз 503 health).
+  - Схема health інлайниться, іменованого `components['schemas']['HealthResponse']` немає. Якщо фронтам потрібен іменований тип,
+    додати `.meta({ id })` у `shared`.
+  - Під час експорту ioredis пише WARN про зʼєднання з Redis. На результат не впливає.

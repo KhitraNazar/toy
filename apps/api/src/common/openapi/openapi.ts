@@ -19,7 +19,23 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription('Toy Shop HTTP API')
     .setVersion('0.0.0')
     .build();
-  return SwaggerModule.createDocument(app, config);
+  return withoutEmptyDefaults(SwaggerModule.createDocument(app, config));
+}
+
+/**
+ * `DocumentBuilder` always adds `info.contact: {}`, `servers: []` and `tags: []`. They carry no
+ * information, so they are dropped to keep the committed `packages/api-client/openapi.json` clean.
+ * Non-empty values (if configured later) are kept.
+ */
+function withoutEmptyDefaults(document: OpenAPIObject): OpenAPIObject {
+  const { servers, tags, ...rest } = document;
+  const { contact, ...info } = document.info;
+  return {
+    ...rest,
+    info: contact && Object.keys(contact).length > 0 ? { ...info, contact } : info,
+    ...(servers && servers.length > 0 ? { servers } : {}),
+    ...(tags && tags.length > 0 ? { tags } : {}),
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { readFile } from 'node:fs/promises';
 import type { INestApplication } from '@nestjs/common';
 import { healthResponseSchema } from '@toy-shop/shared';
 import request from 'supertest';
@@ -12,6 +13,8 @@ import { AppModule } from '../src/app.module.js';
 
 const APP_BOOT_TIMEOUT_MS = 10_000;
 const OPENAPI_PATH = '/api/openapi.json';
+// The committed snapshot `packages/api-client` is generated from (T07).
+const COMMITTED_OPENAPI_URL = new URL('../../../packages/api-client/openapi.json', import.meta.url);
 
 type JsonObject = Record<string, unknown>;
 
@@ -109,6 +112,33 @@ describe('GET /api/openapi.json (e2e)', () => {
     const info = asObject(doc.info, 'info');
     expect(typeof info.title).toBe('string');
     expect((info.title as string).trim()).not.toBe('');
+  });
+
+  it('has no empty info.contact, servers or tags (absent or non-empty)', async () => {
+    const { doc } = await fetchDocument();
+
+    const info = asObject(doc.info, 'info');
+    if ('contact' in info) {
+      expect(Object.keys(asObject(info.contact, 'info.contact')), 'info.contact').not.toHaveLength(
+        0,
+      );
+    }
+    for (const key of ['servers', 'tags'] as const) {
+      if (key in doc) {
+        expect(Array.isArray(doc[key]), key).toBe(true);
+        expect(doc[key] as unknown[], key).not.toHaveLength(0);
+      }
+    }
+  });
+
+  it('matches the committed packages/api-client/openapi.json', async () => {
+    const { doc } = await fetchDocument();
+    const committed: unknown = JSON.parse(await readFile(COMMITTED_OPENAPI_URL, 'utf8'));
+
+    expect(
+      doc,
+      'packages/api-client/openapi.json is out of date: run `pnpm api:generate` and commit the result',
+    ).toEqual(committed);
   });
 
   it('describes GET /api/health', async () => {

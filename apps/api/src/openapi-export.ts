@@ -7,8 +7,14 @@ import { buildOpenApiDocument } from './common/openapi/openapi.js';
 
 // Writes the OpenAPI document to a file without starting the HTTP server (T07 `api:generate`, CI).
 // The app is built by the same `createApp` as `main.ts`, so the document matches `GET /api/openapi.json`.
-// Usage: node dist/openapi-export.js [output path, default: openapi.json in the current directory].
-const output = resolve(process.argv[2] ?? 'openapi.json');
+// Usage: node dist/openapi-export.js <output path>. The path is required so a stray openapi.json
+// is never written into apps/api by accident; `pnpm api:generate` passes packages/api-client/openapi.json.
+const outputArg = process.argv[2];
+if (!outputArg) {
+  console.error('Usage: node dist/openapi-export.js <output path>');
+  process.exit(1);
+}
+const output = resolve(outputArg);
 
 const app = await createApp(AppModule);
 try {
