@@ -37,7 +37,7 @@
   - Згенеровані файли в `src/generated/` (позначені як generated).
   - Залежить від: T06
 
-- [ ] T08 [packages/ui] Пакет `@toy-shop/ui`
+- [x] T08 [packages/ui] Пакет `@toy-shop/ui`
   - Tailwind + shadcn/ui базова конфігурація, компонент `Button`.
   - Тест: Button рендериться (Vitest + Testing Library).
 

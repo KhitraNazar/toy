@@ -128,3 +128,28 @@
   - Схема health інлайниться, іменованого `components['schemas']['HealthResponse']` немає. Якщо фронтам потрібен іменований тип,
     додати `.meta({ id })` у `shared`.
   - Під час експорту ioredis пише WARN про зʼєднання з Redis. На результат не впливає.
+
+## T08
+- **Версії:** `tailwindcss` 4.3.5 (peer `^4` + dev), `tw-animate-css` 1.5.0, `class-variance-authority` 0.7.1, `radix-ui` 1.9.1
+  (`Slot` з `@radix-ui/react-slot` 1.5.4), `clsx` 2.1.1, `tailwind-merge` 3.7.3. Шаблон компонентів звірено з `shadcn@4.24.1`
+  (`add button --diff` відрізняється лише імпортами `cn`/`React` і явним типом `ButtonProps`).
+- **CSS віддається з `src`:** `exports["./styles.css"]` → `src/styles/globals.css`, без копіювання в `dist`. Файл сам робить
+  `@import "tailwindcss"` і `@source "../"`, тож застосунок імпортує лише його (README пакета).
+- **`shadcn/tailwind.css` не підключено.** Поточний CLI для `new-york-v4` додає `@import "shadcn/tailwind.css"` і devDependency `shadcn`
+  (+175 пакетів у lockfile). Для Button він не потрібен. Коли знадобляться компоненти з варіантами `data-open`/`data-closed`
+  (accordion, dialog тощо), додати `shadcn` у devDependencies і цей імпорт або перенести потрібні `@custom-variant` вручну.
+- **Реєстр shadcn тепер імпортує `cn` з npm-пакета `cn`**, а не з `lib/utils`. За T08 `cn` = `clsx` + `tailwind-merge`.
+  Після кожного `shadcn add` імпорт треба виправити вручну (README пакета).
+- **`paths` у `packages/ui/tsconfig.json`** (`@toy-shop/ui/*` → `src/*`) потрібні лише shadcn CLI для aliases. `tsc` прийме
+  alias-імпорт, але зібраний JS з ним не запуститься. Варто заборонити такі імпорти правилом ESLint (`no-restricted-imports`) у T11.
+- **RSC.** `Button` без `'use client'`. `Slot` використовує лише `useCallback`, `cloneElement`, `forwardRef`, вони є в
+  react-server збірці React. Остаточно перевірити рендер у Server Component у T09.
+- **Node ESM.** `dist/index.js` імпортується через Node 24 (self-reference `@toy-shop/ui`) і рендериться `react-dom/server`.
+- **Після ревʼю T08:**
+  - `@source` у `globals.css` звужено до `../components`, щоб Tailwind не сканував тести. Поле `files` у package.json прибрано:
+    пакет private і використовується лише через workspace.
+  - **Для T09/T10:** версії `tailwindcss` (резолвиться з `packages/ui`) і `@tailwindcss/postcss` у застосунках мають збігатися
+    до мінорної. Зафіксувати однакові версії або pnpm catalog.
+  - **Для T11:** заборонити alias-імпорти `@toy-shop/ui/*` всередині пакета правилом `no-restricted-imports`.
+  - `radix-ui` (метапакет) можна замінити на `@radix-ui/react-slot`, поки інших примітивів немає.
+  - CSS (`./styles.css`) віддається з `src`, а не з `dist`. Це свідомий виняток з ADR-0013, бо ADR стосується JS і `.d.ts`.
