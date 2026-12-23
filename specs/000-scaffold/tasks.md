@@ -7,7 +7,7 @@
   - `corepack enable`; додати `packageManager` у package.json; `pnpm add -Dw turbo typescript prettier`.
   - Готово, коли: `pnpm turbo --version` працює.
 
-- [ ] T02 [packages/shared] Пакет `@toy-shop/shared`
+- [x] T02 [packages/shared] Пакет `@toy-shop/shared`
   - TS, zod, Vitest. Експорт `healthResponseSchema`.
   - Тест: схема приймає валідний health-відповідь і відхиляє невалідний.
 
