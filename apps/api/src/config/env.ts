@@ -22,8 +22,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     return result.data;
   }
 
-  const lines = result.error.issues.map(
-    (issue) => `  - ${issue.path.join('.')}: ${issue.message}`,
-  );
+  const lines = result.error.issues.map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`);
   throw new Error(`Invalid environment variables:\n${lines.join('\n')}`);
 }

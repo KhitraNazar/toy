@@ -23,7 +23,7 @@
   - Vitest замість Jest.
   - Залежить від: T02, T03
 
-- [ ] T05 [apps/api] Health-ендпоінт
+- [x] T05 [apps/api] Health-ендпоінт
   - Тест (e2e): `GET /api/health` → 200 з `db: ok`, `redis: ok`; при недоступному Redis → 503.
   - Залежить від: T04
 

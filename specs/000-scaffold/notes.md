@@ -63,3 +63,26 @@
   - `enableShutdownHooks()` у `createApp`;
   - e2e-тест на `createApp(AppModule)`.
 - **Відкрито:** глобальний exception filter у форматі `{ error: { code, message, details? } }` (CLAUDE.md). Зробити в T05.
+
+## T05
+- **`abortOnError: false` у `createApp`.** За замовчуванням Nest на помилці DI викликає `process.abort()` (SIGABRT, без
+  зрозумілого виходу). Тепер помилка env відхиляє `createApp`, процес виходить з кодом 1, а повідомлення називає змінні.
+  Повторний `parseEnv` у `main.ts` прибрано, порт береться з `ConfigService`. Помилка друкується двічі (логер Nest і Node).
+- **turbo env.** Для `dev` додано `passThroughEnv` (`API_PORT`, `DATABASE_URL`, `REDIS_URL`), тож `API_PORT=4124 pnpm dev` працює.
+  `@toy-shop/api#test` без кешу, як `@toy-shop/db#test`.
+- **Осиротілі `nest start --watch`.** Якщо зупинити `turbo dev` сигналом TERM (а не Ctrl+C/SIGINT), процес `nest start` і його
+  дочірній api лишаються живими і тримають порт. SIGINT зупиняє все чисто.
+- **`drizzle-orm` перенесено в `dependencies` api**: `HealthService` імпортує `sql` у рантаймі.
+- **Юніт-тесту `health.service.spec.ts` немає**, поведінку покриває e2e. Репозиторію в `health` немає, бо немає таблиць.
+- **Lint.** У пакетах ще немає скриптів `lint` (T11), тож `pnpm lint` нічого не перевіряє.
+- **Після ревʼю T05.** `ConfigModule.forRoot(raw)` (global) реєструє `createApp`, а не `AppModule`:
+  `createApp(root, { env })` обгортає root у хост-модуль, `process.env` не змінюється. Тому й `ProbeModule` у тестах
+  проходить валідацію env.
+  `createDb(url, { connectTimeoutSeconds = 5, closeTimeoutSeconds = 1 })`, а `close()` викликає `end({ timeout })`.
+  Фільтр для 5xx з `HttpException` лишає статус і code, але message замінює на загальний текст, details відкидає, помилку логує.
+  Після SIGTERM Nest повторно надсилає собі сигнал, тож код виходу 143. Це очікувано.
+- **Після ревʼю T05 (відкладено):**
+  - `CLIENT PAUSE ... ALL` у `health.e2e-spec.ts` призупиняє весь Redis на 3 с. З появою тестів BullMQ треба ізолювати:
+    `fileParallelism: false` для e2e або окремий Redis чи база для тестів.
+  - Опції `createDb` (`connectTimeoutSeconds`, `closeTimeoutSeconds`) варто покрити інтеграційним тестом у `packages/db`.
+  - Блок 404 у `health.e2e-spec.ts` дублює `error-format.e2e-spec.ts`, його можна перенести.

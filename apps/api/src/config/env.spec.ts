@@ -25,22 +25,16 @@ describe('parseEnv', () => {
     ).not.toThrow();
   });
 
-  it.each(['DATABASE_URL', 'REDIS_URL'] as const)(
-    'throws naming %s when it is missing',
-    (name) => {
-      const raw: Record<string, string | undefined> = { ...valid };
-      delete raw[name];
+  it.each(['DATABASE_URL', 'REDIS_URL'] as const)('throws naming %s when it is missing', (name) => {
+    const raw: Record<string, string | undefined> = { ...valid };
+    delete raw[name];
 
-      expect(() => parseEnv(raw)).toThrow(name);
-    },
-  );
+    expect(() => parseEnv(raw)).toThrow(name);
+  });
 
-  it.each(['DATABASE_URL', 'REDIS_URL'] as const)(
-    'throws naming %s when it is empty',
-    (name) => {
-      expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(name);
-    },
-  );
+  it.each(['DATABASE_URL', 'REDIS_URL'] as const)('throws naming %s when it is empty', (name) => {
+    expect(() => parseEnv({ ...valid, [name]: '' })).toThrow(name);
+  });
 
   it.each(['DATABASE_URL', 'REDIS_URL'] as const)(
     'throws naming %s when it is not a valid URL',

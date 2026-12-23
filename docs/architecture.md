@@ -33,6 +33,10 @@ apps/admin       Next.js, CMS (uk)                 :3001 ─┼─► apps/api  
 | `media` | завантаження і зберігання фото | — |
 | `content` | банери | `media` |
 | `admin-auth` | вхід адміна, сесії, guard для `/admin/*` | — |
+| `health` | `GET /api/health` (без версії): стан Postgres і Redis | `database`, `redis` |
+
+Інфраструктурні модулі (`apps/api/src/config/`, `apps/api/src/infra/<name>/`), без бізнес-логіки і без власних таблиць:
+`config` (zod-валідація env), `database` (клієнт `@toy-shop/db`), `redis` (клієнт ioredis). Їх можуть імпортувати всі модулі.
 
 ### Правила між модулями
 

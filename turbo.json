@@ -8,7 +8,8 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["API_PORT", "DATABASE_URL", "REDIS_URL"]
     },
     "lint": {},
     "typecheck": {
@@ -21,6 +22,11 @@
     "@toy-shop/db#test": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL"],
+      "cache": false
+    },
+    "@toy-shop/api#test": {
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "REDIS_URL", "API_PORT"],
       "cache": false
     }
   }
