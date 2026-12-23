@@ -313,6 +313,5 @@
   - Образи сервісів `postgres:17-alpine` і `redis:7-alpine`, як у `docker-compose.yml`.
   - Повідомлення про брудне дерево загальніше (не лише `api:generate`).
   - **AC9 закрито:** перший запуск CI на PR #1 (run 51400906343) зелений, усі кроки success.
-    (немає remote). Відмітити після першого зеленого запуску на PR.
 - **Перевірка AC3–AC6 наживо (2026-12-23):** `pnpm dev` піднімає api :4000 (`/api/health` → 200 ok), storefront :3000
   (`/` → 307 `/uk`, статус «API працює», `/en` — «Toy Shop») і admin :3001 («Toy Shop CMS»).
